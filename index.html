@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Draw Work — Revenue Flip Model 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d1b2a;
+    --ink-light: #3a4f63;
+    --paper: #f5f0e8;
+    --paper-dark: #ece6d8;
+    --rule: #d4c9b0;
+    --gold: #c9963a;
+    --gold-light: #e8b85a;
+    --teal: #1a6b6b;
+    --teal-light: #2a9090;
+    --red: #b83232;
+    --shadow: rgba(13,27,42,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    padding: 2.5rem 3rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 60px,
+      rgba(255,255,255,0.02) 60px,
+      rgba(255,255,255,0.02) 61px
+    );
+  }
+  .header-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.4rem;
+    color: #fff;
+    line-height: 1.1;
+    position: relative;
+  }
+  header h1 em {
+    font-style: italic;
+    color: var(--gold-light);
+  }
+  .header-sub {
+    margin-top: 0.5rem;
+    color: rgba(255,255,255,0.5);
+    font-size: 0.85rem;
+    font-weight: 300;
+    position: relative;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem 4rem;
+  }
+
+  /* ── CONTROL PANEL ── */
+  .control-panel {
+    background: var(--ink);
+    border-radius: 4px;
+    padding: 2rem 2.5rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+    flex-wrap: wrap;
+  }
+  .control-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.6rem;
+  }
+  .flip-display {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    color: #fff;
+    min-width: 200px;
+  }
+  .flip-display span {
+    color: var(--gold-light);
+  }
+
+  /* Month slider */
+  .slider-wrap {
+    flex: 1;
+    min-width: 280px;
+  }
+  .month-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+  }
+  .month-labels span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.08em;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 3px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--gold);
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* Draw fee input */
+  .draw-fee-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+  .fee-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .fee-input-row span {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.2rem;
+    color: rgba(255,255,255,0.5);
+  }
+  input[type=number] {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    color: #fff;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--gold);
+    width: 80px;
+    outline: none;
+    padding: 0 0.2rem;
+  }
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .kpi-card {
+    background: #fff;
+    border-radius: 4px;
+    padding: 1.5rem 1.75rem;
+    border-top: 3px solid var(--rule);
+    box-shadow: 0 2px 8px var(--shadow);
+    transition: box-shadow 0.2s;
+  }
+  .kpi-card:hover { box-shadow: 0 4px 16px var(--shadow); }
+  .kpi-card.accent-gold { border-top-color: var(--gold); }
+  .kpi-card.accent-teal { border-top-color: var(--teal); }
+  .kpi-card.accent-red  { border-top-color: var(--red); }
+  .kpi-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 0.4rem;
+  }
+  .kpi-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .kpi-sub {
+    font-size: 0.75rem;
+    color: var(--ink-light);
+    margin-top: 0.4rem;
+    font-weight: 300;
+  }
+  .kpi-delta {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    margin-top: 0.5rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .kpi-delta.up { background: rgba(26,107,107,0.1); color: var(--teal); }
+  .kpi-delta.down { background: rgba(184,50,50,0.1); color: var(--red); }
+
+  /* ── CHARTS ── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 780px) {
+    .charts-grid { grid-template-columns: 1fr; }
+    header { padding: 2rem 1.5rem; }
+    header h1 { font-size: 1.8rem; }
+    .control-panel { flex-direction: column; gap: 1.5rem; }
+  }
+  .chart-card {
+    background: #fff;
+    border-radius: 4px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+  .chart-card.wide {
+    grid-column: 1 / -1;
+  }
+  .chart-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .chart-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+  canvas { max-height: 300px; }
+
+  /* ── TABLE ── */
+  .table-card {
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px var(--shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+  .table-header {
+    padding: 1.25rem 1.75rem;
+    border-bottom: 1px solid var(--rule);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  th {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    padding: 0.75rem 1rem;
+    text-align: right;
+    border-bottom: 2px solid var(--rule);
+    white-space: nowrap;
+  }
+  th:first-child { text-align: left; }
+  td {
+    padding: 0.65rem 1rem;
+    text-align: right;
+    border-bottom: 1px solid rgba(212,201,176,0.4);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--ink-light);
+  }
+  td:first-child {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: left;
+  }
+  tr.flip-row td {
+    background: rgba(201,150,58,0.08);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  tr.flip-row td:first-child::before {
+    content: '▶ ';
+    color: var(--gold);
+    font-size: 0.65rem;
+  }
+  tr.total-row td {
+    background: var(--ink);
+    color: rgba(255,255,255,0.85);
+    font-weight: 600;
+    border-bottom: none;
+  }
+  tr.total-row td:first-child { color: #fff; }
+  td.rev-full { color: var(--teal); font-weight: 600; }
+  td.rev-draw { color: var(--ink-light); }
+  td.rev-gap  { color: var(--gold); font-weight: 500; }
+
+  /* ── ASSUMPTIONS ── */
+  .assumptions {
+    background: var(--paper-dark);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.5rem 2rem;
+    font-size: 0.8rem;
+    color: var(--ink-light);
+    line-height: 1.7;
+  }
+  .assumptions strong {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+    display: block;
+    margin-bottom: 0.6rem;
+  }
+  .assumptions ul { padding-left: 1.2rem; }
+  .assumptions li { margin-bottom: 0.25rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-eyebrow">Sonora Quest Laboratories · 2026 Strategic Planning</div>
+  <h1>Draw Work <em>Flip Model</em></h1>
+  <div class="header-sub">Quest → SQL Revenue Transition · Function Health · Junction · National Accounts</div>
+</header>
+
+<main>
+
+  <!-- CONTROL PANEL -->
+  <div class="control-panel">
+    <div>
+      <div class="control-label">Flip Month</div>
+      <div class="flip-display" id="flipLabel">July <span>2026</span></div>
+    </div>
+    <div class="slider-wrap">
+      <div class="month-labels">
+        <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span>
+        <span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span>
+        <span>Nov</span><span>Dec</span>
+      </div>
+      <input type="range" id="flipSlider" min="1" max="12" value="7" step="1">
+    </div>
+    <div class="draw-fee-wrap">
+      <div class="control-label">Draw Fee / Req ($)</div>
+      <div class="fee-input-row">
+        <span>$</span>
+        <input type="number" id="drawFee" value="27" min="1" max="999">
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card accent-gold">
+      <div class="kpi-label">Full Reimbursement Revenue</div>
+      <div class="kpi-value" id="kpiFullRev">—</div>
+      <div class="kpi-sub" id="kpiFullRevSub">Post-flip months captured</div>
+    </div>
+    <div class="kpi-card accent-teal">
+      <div class="kpi-label">Full Year Potential</div>
+      <div class="kpi-value" id="kpiFullYear">—</div>
+      <div class="kpi-sub" id="kpiFullYearSub">If flip were Jan 1</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Draw-Only Revenue</div>
+      <div class="kpi-value" id="kpiDrawRev">—</div>
+      <div class="kpi-sub">Full year at draw fee rate</div>
+    </div>
+    <div class="kpi-card accent-red">
+      <div class="kpi-label">Revenue Left on Table</div>
+      <div class="kpi-value" id="kpiLeftOnTable">—</div>
+      <div class="kpi-sub" id="kpiLeftOnTableSub">Jan → flip month at draw fee only</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-grid">
+    <div class="chart-card wide">
+      <div class="chart-title">Monthly Revenue by Scenario</div>
+      <canvas id="revenueChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Revenue Mix Post-Flip</div>
+      <canvas id="mixChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly Draw Volume by Req Type</div>
+      <canvas id="volumeChart"></canvas>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-header">Full Year Detail — 2026</div>
+    <div style="overflow-x:auto">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>FH Draws</th>
+            <th>Junction Draws</th>
+            <th>NA Draws</th>
+            <th>Total Reqs</th>
+            <th>Full Reimb. Revenue</th>
+            <th>Draw-Only Revenue</th>
+            <th>Revenue Gap</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ASSUMPTIONS -->
+  <div class="assumptions">
+    <strong>Model Assumptions</strong>
+    <ul>
+      <li>Function Health: Jan actuals 2,100 draws → Dec projection 4,290 | Avg. reimbursement $200</li>
+      <li>Junction: Jan actuals 1,200 → Dec 2,400 | Avg. reimbursement $90</li>
+      <li>National Accounts: Jan actuals 3,000 → Dec 6,100 | Avg. reimbursement $75</li>
+      <li>Volume growth interpolated using compound monthly growth rate (CMGR) between Jan actuals and Dec projections</li>
+      <li>Draw-only revenue reflects SQL's fee per requisition drawn regardless of which lab performs the testing</li>
+      <li>"Revenue Gap" = Full reimbursement revenue minus draw-only revenue for each month</li>
+      <li>Pre-flip months: SQL earns draw-only revenue. Post-flip months (including flip month): SQL earns full reimbursement revenue</li>
+    </ul>
+  </div>
+
+</main>
+
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Base data
+const reqs = [
+  { name: 'Function Health', jan: 2100, dec: 4290, rate: 200 },
+  { name: 'Junction',        jan: 1200, dec: 2400, rate: 90  },
+  { name: 'Nat. Accounts',   jan: 3000, dec: 6100, rate: 75  }
+];
+
+function cmgr(start, end) {
+  return Math.pow(end / start, 1/11);
+}
+
+function getMonthlyData(drawFee) {
+  const rates = reqs.map(r => cmgr(r.jan, r.dec));
+  const months = [];
+  for (let m = 0; m < 12; m++) {
+    const draws = reqs.map((r, i) => Math.round(r.jan * Math.pow(rates[i], m)));
+    const totalDraws = draws.reduce((a, b) => a + b, 0);
+    const fullRev = draws.reduce((sum, d, i) => sum + d * reqs[i].rate, 0);
+    const drawRev = totalDraws * drawFee;
+    months.push({ draws, totalDraws, fullRev, drawRev });
+  }
+  return months;
+}
+
+let revenueChart, mixChart, volumeChart;
+
+function fmt(n) {
+  return '$' + Math.round(n).toLocaleString();
+}
+
+function render() {
+  const flipMonth = parseInt(document.getElementById('flipSlider').value); // 1-indexed
+  const drawFee = parseFloat(document.getElementById('drawFee').value) || 27;
+  const data = getMonthlyData(drawFee);
+
+  document.getElementById('flipLabel').innerHTML = MONTHS[flipMonth-1] + ' <span>2026</span>';
+
+  // Revenue captured = post-flip full reimb + pre-flip draw only
+  let sqlCapture = 0;
+  let sqlDrawFull = 0;
+  let fullYearFull = 0;
+  let priorMonthDraw = 0;
+
+  data.forEach((m, i) => {
+    fullYearFull += m.fullRev;
+    sqlDrawFull += m.drawRev;
+    if (i + 1 >= flipMonth) {
+      sqlCapture += m.fullRev;
+    } else {
+      sqlCapture += m.drawRev;
+      priorMonthDraw += m.drawRev;
+    }
+  });
+
+  const leftOnTable = fullYearFull - sqlCapture;
+
+  document.getElementById('kpiFullRev').textContent = fmt(sqlCapture);
+  document.getElementById('kpiFullRevSub').textContent = `${13 - flipMonth} month${13-flipMonth!==1?'s':''} at full reimbursement + ${flipMonth-1} at draw fee`;
+  document.getElementById('kpiFullYear').textContent = fmt(fullYearFull);
+  document.getElementById('kpiFullYearSub').textContent = 'All 12 months at full reimbursement';
+  document.getElementById('kpiDrawRev').textContent = fmt(sqlDrawFull);
+  document.getElementById('kpiLeftOnTable').textContent = fmt(leftOnTable);
+  document.getElementById('kpiLeftOnTableSub').textContent = `Months 1–${flipMonth-1} earning draw-only vs full reimbursement`;
+
+  // Table
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  let totDraw = [0,0,0], totTotal = 0, totFull = 0, totDrawRev = 0, totGap = 0;
+  data.forEach((m, i) => {
+    const isFlip = (i + 1) === flipMonth;
+    const isPost = (i + 1) >= flipMonth;
+    const gap = m.fullRev - m.drawRev;
+    totDraw[0] += m.draws[0]; totDraw[1] += m.draws[1]; totDraw[2] += m.draws[2];
+    totTotal += m.totalDraws; totFull += m.fullRev; totDrawRev += m.drawRev; totGap += gap;
+    const tr = document.createElement('tr');
+    if (isFlip) tr.classList.add('flip-row');
+    tr.innerHTML = `
+      <td>${MONTHS[i]}${isFlip ? ' ← FLIP' : ''}</td>
+      <td>${m.draws[0].toLocaleString()}</td>
+      <td>${m.draws[1].toLocaleString()}</td>
+      <td>${m.draws[2].toLocaleString()}</td>
+      <td>${m.totalDraws.toLocaleString()}</td>
+      <td class="${isPost ? 'rev-full' : 'rev-draw'}">${fmt(isPost ? m.fullRev : m.drawRev)}</td>
+      <td class="rev-draw">${fmt(m.drawRev)}</td>
+      <td class="${isPost ? 'rev-gap' : ''}">${isPost ? fmt(gap) : '—'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  // Totals row
+  const tr = document.createElement('tr');
+  tr.classList.add('total-row');
+  tr.innerHTML = `
+    <td>FULL YEAR</td>
+    <td>${totDraw[0].toLocaleString()}</td>
+    <td>${totDraw[1].toLocaleString()}</td>
+    <td>${totDraw[2].toLocaleString()}</td>
+    <td>${totTotal.toLocaleString()}</td>
+    <td>${fmt(sqlCapture)}</td>
+    <td>${fmt(totDrawRev)}</td>
+    <td>${fmt(totFull - sqlCapture)}</td>
+  `;
+  tbody.appendChild(tr);
+
+  // Chart colors
+  const C = {
+    gold: 'rgba(201,150,58,1)',
+    goldFill: 'rgba(201,150,58,0.15)',
+    teal: 'rgba(26,107,107,1)',
+    tealFill: 'rgba(26,107,107,0.15)',
+    red: 'rgba(184,50,50,0.7)',
+    ink: 'rgba(13,27,42,0.7)',
+    rule: 'rgba(212,201,176,0.5)'
+  };
+
+  // Revenue chart
+  const postRevData = data.map((m, i) => (i+1 >= flipMonth ? m.fullRev : null));
+  const preRevData  = data.map((m, i) => (i+1 < flipMonth  ? m.drawRev  : null));
+  const drawLineData = data.map(m => m.drawRev);
+
+  if (revenueChart) revenueChart.destroy();
+  revenueChart = new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS_SHORT,
+      datasets: [
+        {
+          label: 'Pre-Flip (Draw Only)',
+          data: preRevData,
+          backgroundColor: 'rgba(212,201,176,0.6)',
+          borderColor: 'rgba(212,201,176,1)',
+          borderWidth: 1,
+          borderRadius: 2,
+        },
+        {
+          label: 'Post-Flip (Full Reimb.)',
+          data: postRevData,
+          backgroundColor: 'rgba(26,107,107,0.7)',
+          borderColor: C.teal,
+          borderWidth: 1,
+          borderRadius: 2,
+        },
+        {
+          label: 'Draw-Only Baseline',
+          data: drawLineData,
+          type: 'line',
+          borderColor: C.gold,
+          borderWidth: 2,
+          borderDash: [5, 4],
+          pointRadius: 0,
+          fill: false,
+          tension: 0.4,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      interaction: { mode: 'index' },
+      plugins: {
+        legend: { labels: { font: { family: 'DM Sans', size: 11 }, color: '#3a4f63' } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${ctx.raw != null ? fmt(ctx.raw) : '—'}`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: C.rule }, ticks: { font: { family: 'DM Mono', size: 10 }, color: '#3a4f63' } },
+        y: {
+          grid: { color: C.rule },
+          ticks: {
+            font: { family: 'DM Mono', size: 10 },
+            color: '#3a4f63',
+            callback: v => '$' + (v/1000).toFixed(0) + 'K'
+          }
+        }
+      }
+    }
+  });
+
+  // Mix donut (post-flip only)
+  const postMonths = data.filter((_, i) => i+1 >= flipMonth);
+  const mixTotals = reqs.map((r, ri) => {
+    const draws = postMonths.reduce((sum, m) => sum + m.draws[ri], 0);
+    return draws * r.rate;
+  });
+  if (mixChart) mixChart.destroy();
+  mixChart = new Chart(document.getElementById('mixChart'), {
+    type: 'doughnut',
+    data: {
+      labels: reqs.map(r => r.name),
+      datasets: [{
+        data: mixTotals,
+        backgroundColor: ['rgba(201,150,58,0.85)', 'rgba(26,107,107,0.85)', 'rgba(13,27,42,0.75)'],
+        borderColor: ['#fff','#fff','#fff'],
+        borderWidth: 3,
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '62%',
+      plugins: {
+        legend: { labels: { font: { family: 'DM Sans', size: 11 }, color: '#3a4f63' } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${(ctx.raw/mixTotals.reduce((a,b)=>a+b,0)*100).toFixed(1)}%)`
+          }
+        }
+      }
+    }
+  });
+
+  // Volume stacked bar
+  const fhData = data.map(m => m.draws[0]);
+  const jcData = data.map(m => m.draws[1]);
+  const naData = data.map(m => m.draws[2]);
+  if (volumeChart) volumeChart.destroy();
+  volumeChart = new Chart(document.getElementById('volumeChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS_SHORT,
+      datasets: [
+        { label: 'Function Health', data: fhData, backgroundColor: 'rgba(201,150,58,0.8)', borderRadius: 0 },
+        { label: 'Junction',        data: jcData, backgroundColor: 'rgba(26,107,107,0.8)',  borderRadius: 0 },
+        { label: 'Nat. Accounts',   data: naData, backgroundColor: 'rgba(13,27,42,0.7)',   borderRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { stacked: true, grid: { color: C.rule }, ticks: { font: { family: 'DM Mono', size: 10 }, color: '#3a4f63' } },
+        y: { stacked: true, grid: { color: C.rule }, ticks: { font: { family: 'DM Mono', size: 10 }, color: '#3a4f63', callback: v => v.toLocaleString() } }
+      },
+      plugins: {
+        legend: { labels: { font: { family: 'DM Sans', size: 11 }, color: '#3a4f63' } }
+      }
+    }
+  });
+}
+
+document.getElementById('flipSlider').addEventListener('input', render);
+document.getElementById('drawFee').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
